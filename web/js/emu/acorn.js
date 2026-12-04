@@ -253,7 +253,10 @@ export class Acorn {
       if (this.fdc.time && --this.fdc.time === 0) this.fdc.step();
       if (this.adcTime && --this.adcTime === 0) this.adcDone();
     }
-    if (this.tape.motor && --this.tape.time <= 0) this.tape.next();
+    if (this.tape.motor && --this.tape.time <= 0) {
+      this.tape.slowed = this.elk && this.ula.modeInfo.bytes === 80;
+      this.tape.next();
+    }
     const cpu = this.cpu;
     cpu.irqSample = cpu.irq !== 0;
     cpu.nmiSample = cpu.nmiEdge;

@@ -21,6 +21,9 @@ import { parseUef, tapeEvents } from './media.js';
 
 const REAL_BYTE = Math.round(2000000 / 120);
 const FAST_BYTE = 4000;
+// an Electron in MODEs 0-3, whose CPU waits through each line of the picture for its RAM: the
+// MOS needs longer for each byte, so the fast speed is slower there (still twice the real one)
+const FAST_BYTE_SLOWED = 8000;
 const FAST_TONE = 12;          // the most byte times of tone at the fast speed
 const FAST_GAP = 2;
 
@@ -119,7 +122,7 @@ export class Tape {
 
   get running() { return this.motor && this.pos < this.events.length; }
 
-  get byteTime() { return this.fast ? FAST_BYTE : REAL_BYTE; }
+  get byteTime() { return this.fast ? (this.slowed ? FAST_BYTE_SLOWED : FAST_BYTE) : REAL_BYTE; }
 
   rewind() { this.pos = 0; this.left = 0; this.inTone = false; }
 
