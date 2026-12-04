@@ -1,0 +1,469 @@
+/* PetEmu emulator UI (from C64Emu, by way of Viccy H20) */
+
+.petemu {
+  --v-bg: #0b0b0c;
+  --v-bar: #17181b;
+  --v-panel: #1c1d21;
+  --v-line: #2c2e34;
+  --v-text: #e7e3da;
+  --v-dim: #9a968c;
+  --v-accent: #f0a640;
+  --v-on: #57c26b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  background: var(--v-bg);
+  color: var(--v-text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.petemu *, .petemu *::before, .petemu *::after { box-sizing: border-box; }
+
+.petemu-screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #000;
+}
+
+.petemu-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  touch-action: none;
+}
+
+/* status indicators */
+.petemu-status {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.petemu-tag {
+  display: none;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font: 600 10px/16px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.05em;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--v-dim);
+}
+
+.petemu-tag.on { display: inline-block; color: #111; background: var(--v-accent); }
+
+
+.petemu-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translate(-50%, 8px);
+  max-width: calc(100% - 32px);
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(20, 20, 22, 0.88);
+  color: var(--v-text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  text-align: center;
+}
+
+.petemu-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* start overlay */
+.petemu-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  z-index: 3;
+}
+
+.petemu-start[hidden], .petemu-drop[hidden], .petemu-panel[hidden] { display: none; }
+
+.petemu-start-box { text-align: center; padding: 16px; }
+
+.petemu-start-title {
+  font-size: clamp(20px, 5vw, 34px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+
+.petemu-start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--v-accent);
+  color: #1a1206;
+  font: 600 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.petemu-start-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.petemu-start-hint { margin-top: 12px; color: var(--v-dim); font-size: 13px; }
+
+.petemu-start-legal { max-width: 34em; margin: 18px auto 0; color: var(--v-dim); font-size: 11px; line-height: 1.4; }
+.petemu-start-legal a, .petemu-about-links a { color: inherit; text-decoration: underline; }
+
+.petemu-drop {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--v-accent);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 16px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* toolbar */
+.petemu-toolbar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 6px;
+  background: var(--v-bar);
+  border-top: 1px solid var(--v-line);
+}
+
+/* a stripe of the PET's green phosphor */
+.petemu-toolbar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: #41ff00;
+  opacity: 0.6;
+}
+
+.petemu-toolbar-group { display: flex; gap: 2px; }
+
+.petemu-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: var(--v-dim);
+  font-size: 13px;
+}
+
+.petemu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--v-text);
+  cursor: pointer;
+}
+
+.petemu-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.petemu-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.petemu-btn:focus-visible { outline: 2px solid var(--v-accent); outline-offset: -2px; }
+.petemu-btn.on { color: var(--v-accent); }
+
+/* settings panel */
+.petemu-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 44px;
+  width: min(360px, 100%);
+  overflow-y: auto;
+  padding: 0 14px 16px;
+  background: var(--v-panel);
+  border-left: 1px solid var(--v-line);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+  z-index: 5;
+  user-select: text;
+}
+
+.petemu-panel-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 8px;
+  background: var(--v-panel);
+  z-index: 1;
+}
+
+.petemu-panel h2 { margin: 0; font-size: 16px; }
+
+.petemu-section { padding: 10px 0; border-top: 1px solid var(--v-line); }
+
+.petemu-section h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v-dim);
+}
+
+.petemu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.petemu-row > span { flex: 0 0 auto; }
+
+.petemu-row select {
+  flex: 0 1 190px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--v-line);
+  border-radius: 5px;
+  background: #121316;
+  color: var(--v-text);
+  font: inherit;
+}
+
+.petemu-check input { width: 18px; height: 18px; accent-color: var(--v-accent); }
+
+.petemu-slider input { flex: 1 1 auto; min-width: 80px; accent-color: var(--v-accent); }
+.petemu-slider output { flex: 0 0 40px; text-align: right; color: var(--v-dim); font-variant-numeric: tabular-nums; }
+
+.petemu-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+.petemu-action {
+  padding: 6px 10px;
+  border: 1px solid var(--v-line);
+  border-radius: 5px;
+  background: #24262b;
+  color: var(--v-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.petemu-action:hover { border-color: var(--v-accent); }
+.petemu-help { margin: 6px 0 0; color: var(--v-dim); font-size: 12.5px; }
+
+.petemu-keypair { display: flex; gap: 6px; }
+.petemu-keypair .petemu-keybind { min-width: 72px; padding: 4px 8px; }
+
+/* save state slots */
+.petemu-slots { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+
+.petemu-slot {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 4px 10px;
+  padding: 8px;
+  border: 1px solid var(--v-line);
+  border-radius: 6px;
+  background: #18191d;
+}
+
+.petemu-slot.quick { border-color: var(--v-accent); }
+
+.petemu-slot-pic {
+  grid-row: 1 / 3;
+  width: 96px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #000;
+  overflow: hidden;
+}
+
+.petemu-slot-pic img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.petemu-slot.empty .petemu-slot-pic { background: repeating-linear-gradient(45deg, #121316 0 6px, #15161a 6px 12px); }
+
+.petemu-slot-info { display: flex; flex-direction: column; min-width: 0; }
+.petemu-slot-info span { color: var(--v-dim); font-size: 12.5px; }
+.petemu-slot.quick .petemu-slot-info strong::after { content: " · quick slot"; font-weight: 400; color: var(--v-accent); font-size: 12px; }
+
+.petemu-slot-acts { display: flex; gap: 6px; align-self: end; }
+.petemu-slot-acts .petemu-action { padding: 4px 10px; }
+
+/* touch controls */
+.petemu-touch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  height: 0;
+  z-index: 2;
+  /* Gap between the controls and the sides of the screen, clear of edge swipe gestures. */
+  --edge-l: calc(40px + env(safe-area-inset-left, 0px));
+  --edge-r: calc(40px + env(safe-area-inset-right, 0px));
+}
+
+.petemu-stick {
+  position: absolute;
+  bottom: 18px;
+  border-radius: 50%;
+  touch-action: none;
+  left: var(--edge-l);
+  width: 132px;
+  height: 132px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+.petemu-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Fire buttons fill from the right, two to a row, every second one raised. */
+.petemu-fires {
+  --fire: 86px;
+  position: absolute;
+  right: var(--edge-r);
+  bottom: 18px;
+  max-width: calc(var(--fire) * 2 + 14px);
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
+  align-items: flex-start; /* the bottom of each row, as the rows wrap upwards */
+  gap: 14px;
+}
+
+.petemu-touch-manyfires .petemu-fires { --fire: 70px; }
+
+.petemu-fire {
+  flex: none;
+  width: var(--fire);
+  height: var(--fire);
+  border-radius: 50%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: rgba(210, 59, 47, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.petemu-fire:nth-child(even) { margin-bottom: 36px; }
+.petemu-fire.on { background: rgba(210, 59, 47, 0.85); }
+
+.petemu-touch-keys {
+  position: absolute;
+  left: calc(var(--edge-l) + 142px);
+  right: calc(var(--edge-r) + 96px);
+  bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.petemu-key {
+  min-width: 44px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--v-text);
+  font: 600 12px/1 system-ui, sans-serif;
+  touch-action: none;
+}
+
+/* moving the touch controls */
+.petemu-touch-edit .petemu-stick, .petemu-touch-edit .petemu-fire {
+  outline: 2px dashed var(--v-accent);
+  outline-offset: 3px;
+  cursor: move;
+}
+
+.petemu-touch-editbar {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.8);
+  font-size: 13px;
+}
+
+.petemu-touch-editbar[hidden] { display: none; }
+
+.petemu-touch-nostick .petemu-touch-keys { left: var(--edge-l); }
+.petemu-touch-nofire .petemu-touch-keys { right: var(--edge-r); }
+.petemu-touch-fires .petemu-touch-keys { right: calc(var(--edge-r) + 206px); }
+
+.petemu-notoolbar .petemu-panel { bottom: 0; }
+/* With no toolbar, keep clear of the swipe-up gesture at the bottom too. */
+.petemu-notoolbar .petemu-touch { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+@media (max-width: 520px) {
+  .petemu-title { display: none; }
+  .petemu-touch .petemu-touch-keys { left: 12px; right: 12px; bottom: 160px; }
+  .petemu-touch-manyfires .petemu-touch-keys { bottom: 260px; }
+}
+
+/* Small phones: smaller controls, so the stick and two buttons fit between the edge gaps. */
+@media (max-width: 400px) {
+  .petemu-touch { --edge-l: calc(28px + env(safe-area-inset-left, 0px)); --edge-r: calc(28px + env(safe-area-inset-right, 0px)); }
+  .petemu-stick { width: 120px; height: 120px; }
+  .petemu-fires { --fire: 72px; }
+}

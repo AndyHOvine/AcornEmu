@@ -1,0 +1,20 @@
+{
+  "name": "acornemu",
+  "version": "0.1.0",
+  "description": "BBC Micro Model B and Acorn Electron emulator for the web browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/test/run-all.mjs",
+    "release": "node tools/build.mjs --release",
+    "stubmos": "node tools/make-stubmos.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "0.23.1"
+  }
+}

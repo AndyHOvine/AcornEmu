@@ -1,0 +1,6 @@
+node_modules/
+dist/
+
+# Acorn ROMs, see README, "ROMs"
+web/roms/*.rom
+web/roms/*.uef
