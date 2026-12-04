@@ -242,4 +242,70 @@ const ELK_SIZE = [0x5000, 0x5000, 0x5000, 0x4000, 0x2800, 0x2800, 0x2000];
   console.log('Electron MODEs 0-6: ok');
 }
 
+// --- BBC MODE 7: the teletext character generator ---
+// The CRTC and Video ULA set up as MOS 1.20 sets MODE 7 (R7 28, interlace sync and
+// video, 10 lines a row; the screen at $7C00), a made-up font in place of the
+// MOS's, and rows of teletext codes, against the SAA5050's rules: control
+// codes show as spaces (or the held mosaic), colours and mosaics take effect
+// after their code, new background and hold at it, separated mosaics lose
+// a column and a line of each cell, double height shows a row's top half and
+// the next row's bottom half, concealed text is hidden.
+{
+  const m = stubMachine('bbc');
+  const font = new Uint8Array(0x300);
+  for (let i = 8; i < font.length; i++) font[i] = (i * 37 + 11) & 0xFF;   // the space blank, as in the MOS's
+  m.video.font = font;
+  [63, 40, 51, 36, 30, 2, 25, 28, 0x93, 18, 0x20, 19, 0x28, 0].forEach((v, r) => { m.poke(0xFE00, r); m.poke(0xFE01, v); });
+  m.poke(0xFE20, 0x4B);
+  for (let a = 0x7C00; a < 0x8000; a++) m.poke(a, 0x20);
+  const rows = [
+    [0x81, 0x41, 0x42],                 // red letters
+    [0x97, 0x7F, 0x35],                 // white mosaics: all six, then 1 + 4 + 16 + 32
+    [0x9A, 0x97, 0x7F],                 // separated
+    [0x84, 0x9D, 0x81, 0x41],           // blue background, then red letters on it
+    [0x8D, 0x41],                       // double height: the top half...
+    [0x8D, 0x41],                       // ...and the bottom half
+    [0x97, 0x7F, 0x9E, 0x87, 0x41],     // hold: the codes show the held mosaic
+    [0x98, 0x41],                       // concealed
+  ];
+  rows.forEach((codes, r) => codes.forEach((c, i) => m.poke(0x7C00 + r * 40 + i, c)));
+  runFrames(m, 3);
+  const X = 48, Y = 9;
+  const glyph = (ch, l) => (l >= 1 && l <= 8 ? font[(ch - 0x20) * 8 + l - 1] : 0);
+  const letter = (ch, fg, bg, line = (l) => l) => (px, l) => {
+    const fl = line(l);
+    return fl !== null && glyph(ch, fl) & (0x80 >> (px >> 1)) ? fg : bg;
+  };
+  const mosaic = (g, fg, sep) => (px, l) => {
+    const band = l < 3 ? 0 : l < 7 ? 1 : 2;
+    const bit = px < 8 ? [1, 4, 16][band] : [2, 8, 64][band];
+    if (!(g & bit)) return 0;
+    if (sep && (l === 2 || l === 6 || l === 9 || (px & 7) < 2)) return 0;
+    return fg;
+  };
+  const solid = (c) => () => c;
+  const want = [
+    [solid(0), letter(0x41, 1, 0), letter(0x42, 1, 0)],
+    [solid(0), mosaic(0x7F, 7), mosaic(0x35, 7)],
+    [solid(0), solid(0), mosaic(0x7F, 7, true)],
+    [solid(0), solid(4), solid(4), letter(0x41, 1, 4)],
+    [solid(0), letter(0x41, 7, 0, (l) => l >> 1)],
+    [solid(0), letter(0x41, 7, 0, (l) => (5 + (l >> 1) <= 8 ? 5 + (l >> 1) : null))],
+    [solid(0), mosaic(0x7F, 7), mosaic(0x7F, 7), mosaic(0x7F, 7), letter(0x41, 7, 0)],
+    [solid(0), solid(0)],
+  ];
+  want.forEach((cells, r) => cells.forEach((fn, c) => {
+    for (let l = 0; l < 10; l++) {
+      for (let px = 0; px < 16; px++) {
+        const got = m.pixel(X + c * 16 + px, Y + r * 10 + l);
+        assert.equal(got, fn(px, l), `MODE 7 row ${r} character ${c}, line ${l} pixel ${px}`);
+        checks++;
+      }
+    }
+  }));
+  assert.deepEqual(m.display, { x: 48, y: 9, w: 640, h: 250 }, 'MODE 7 where the MOS puts it');
+  if (process.env.PNG) writePng('bbc-mode7.png', m);
+  console.log('BBC MODE 7 teletext: ok');
+}
+
 console.log(`video: ok (${checks} pixel checks)`);
