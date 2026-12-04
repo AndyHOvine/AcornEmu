@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { Acorn, PALETTE, FB_W, FB_H } from '../../web/js/emu/acorn.js';
 import { assemble } from './asm.mjs';
+import { makeSsd, makeBasic } from '../../web/js/emu/media.js';
 
 const ROM_DIR = new URL('../../web/roms/', import.meta.url);
 
@@ -195,4 +196,27 @@ export function bitmapText(m, { start, cols = 40, rows = 25, lines = 10 } = {}) 
     out.push(s.replace(/\s+$/, ''));
   }
   return out;
+}
+
+// A disc laid out as Hewco BASIC lays one out (!BOOT: CHAIN "LOADER"; LOADER:
+// *RUN PROG), whose PROG at &1900 puts `text` at &0900 (ended by a 0) and
+// waits. For the page tests (see cdp.mjs, MARKER).
+export function markerDisc(text, model = 'bbc') {
+  const prog = asmBytes(`
+        * = $1900
+        ldx #0
+p       lda msg,x
+        sta $0900,x
+        beq here
+        inx
+        bne p
+here    jmp here
+msg     .text "${text}", 0
+`);
+  const boot = Uint8Array.from(Array.from('CHAIN "LOADER"\r', (c) => c.charCodeAt(0)));
+  return makeSsd([
+    { name: '!BOOT', load: 0, exec: 0, data: boot },
+    { name: 'LOADER', load: model === 'electron' ? 0xFFFF0E00 : 0xFFFF1900, exec: 0xFFFF8023, data: makeBasic(['*RUN PROG']) },
+    { name: 'PROG', load: 0x1900, exec: 0x1900, data: prog.bytes },
+  ], { title: 'TEST', boot: 3 });
 }

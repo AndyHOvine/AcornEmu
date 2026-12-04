@@ -1,5 +1,5 @@
 // A headless Chrome or Edge driven through the DevTools protocol, for the
-// page tests (from C64Emu's browser test). findBrowser() gives null when
+// page tests (from C64Emu's browser test, by way of PetEmu). findBrowser() gives null when
 // there is none (set BROWSER to one).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -138,6 +138,6 @@ export async function openPage(browser, url) {
   }
 }
 
-// What the PET's screen RAM says (screen codes 1-26 as letters).
-export const SCREEN_TEXT = `(() => { const m = window.petemu.machine; let s = ''; for (let i = 0; i < 2000; i++) {
-  const c = m.mem[0x8000 + i] & 0x7f; s += c < 32 ? String.fromCharCode(c + 64) : c < 64 ? String.fromCharCode(c) : ' '; } return s; })()`;
+// The text the test programs leave at &0900 (ended by a 0), on the page's machine.
+export const MARKER = `(() => { const m = window.acornemu.machine; let s = ''; for (let i = 0; i < 64; i++) {
+  const c = m.mem[0x900 + i]; if (!c) break; s += String.fromCharCode(c); } return s; })()`;

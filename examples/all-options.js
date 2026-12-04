@@ -1,0 +1,50 @@
+// Every option with its default value, to start from scratch. See the main
+// README, "All config options".
+
+export default {
+  romPath: 'roms/',
+  roms: true,
+  model: 'bbc',
+  media: {
+    // disc: 'games/game.ssd',
+    // tape: 'games/game.uef',
+    // file: 'games/game.zip',
+    // program: 'games/game.bin', load: '&1900', exec: '&1900',
+  },
+  autostart: true,
+  type: '',
+  swram: true,
+  tapeSpeed: 'fast',
+  warp: { tape: true },
+  joystick: {
+    type: 'adc',
+    keyboard: false,
+    keys: {
+      up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
+      fire: ['ControlLeft', 'ControlRight', 'AltRight'],
+    },
+    gamepad: true,
+    buttons: {},
+  },
+  keyboardMap: 'symbolic',
+  video: { crt: true, filter: true, border: 'normal', aspect: 'tv', integerScale: false },
+  audio: { volume: 0.7, muted: false },
+  ui: {
+    toolbar: true,
+    settings: true,
+    minimal: false,
+    clickToStart: true,
+    touchControls: 'auto',
+    title: 'AcornEmu',
+    allowFileDrop: true,
+    touchKeys: ['RETURN', 'SPACE', 'ESCAPE', 'Y', 'N'],
+    touchStick: ['up', 'down', 'left', 'right'],
+    touchFire: ['fire'],
+    touchSlide: false,
+    saveStates: true,
+  },
+  hotkeys: { joystickToggle: 'F9', warp: 'F10', fullscreen: 'F11', reset: '', saveState: 'Shift+F9', loadState: 'Shift+F10' },
+  persist: true,
+  persistShared: true,
+  urlParams: true,
+};
