@@ -702,6 +702,17 @@ export class Acorn {
 
   get typingDone() { return !this.typing && !this.typeQueue.length; }
 
+  // Stop typing: the key being typed let go, the rest forgotten.
+  cancelTyping() {
+    const t = this.typing;
+    if (t && t.down) {
+      this.key(t.key, false);
+      if (t.shift) this.key('SHIFT', false);
+    }
+    this.typing = null;
+    this.typeQueue = [];
+  }
+
   // Hold a key for a number of frames.
   holdKey(name, frames) {
     this.key(name, true);
