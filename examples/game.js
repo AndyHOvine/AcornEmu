@@ -15,6 +15,6 @@ export default {
   // CHAIN "LOADER" and the LOADER's *RUN lines itself.
   media: { disc: 'games/game.ssd' },
 
-  // The cursor keys stay cursor keys; F9 makes them the joystick.
+  // The cursor keys stay cursor keys; press F9 to make them the joystick.
   joystick: { keyboard: false },
 };
