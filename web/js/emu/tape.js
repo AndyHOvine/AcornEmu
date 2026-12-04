@@ -20,7 +20,7 @@
 import { parseUef, tapeEvents } from './media.js';
 
 const REAL_BYTE = Math.round(2000000 / 120);
-const FAST_BYTE = 2000;
+const FAST_BYTE = 4000;
 const FAST_TONE = 12;          // the most byte times of tone at the fast speed
 const FAST_GAP = 2;
 
@@ -136,8 +136,8 @@ export class Tape {
       if (this.inTone) this.sink.tone();
       return;
     }
+    if (this.pos >= this.events.length) return;
     const e = this.events[this.pos++];
-    if (!e) return;
     if (e.t === 'byte') {
       this.inTone = false;
       this.sink.byte(e.v);

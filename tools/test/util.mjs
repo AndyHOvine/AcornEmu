@@ -169,3 +169,30 @@ export function bbcMode(m, n, palette) {
   for (let i = 0; i < 16; i++) m.poke(0xFE21, (i << 4) | (palette[i] ^ 7));
   return md;
 }
+
+// The text on a 1-bit-a-pixel screen (MODE 4 / 6 / 0 / 3 layouts), read by
+// matching each character cell against the MOS ROM's font at $C000 (for
+// tests with the ROMs). start: screen start; cols: 40 or 80; rows; lines a row.
+export function bitmapText(m, { start, cols = 40, rows = 25, lines = 10 } = {}) {
+  const font = m.os.subarray(0, 0x300);
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    let s = '';
+    for (let c = 0; c < cols; c++) {
+      let a = start + r * cols * 8 + c * 8;
+      let ch = '?';
+      for (let g = 0; g < 96; g++) {
+        let same = true, inv = true;
+        for (let k = 0; k < 8; k++) {
+          const v = m.mem[(a + k) & 0x7FFF];
+          if (v !== font[g * 8 + k]) same = false;
+          if (v !== (~font[g * 8 + k] & 0xFF)) inv = false;
+        }
+        if (same || inv) { ch = String.fromCharCode(32 + g); break; }
+      }
+      s += ch;
+    }
+    out.push(s.replace(/\s+$/, ''));
+  }
+  return out;
+}

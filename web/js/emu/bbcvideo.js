@@ -71,6 +71,7 @@ export class BbcVideo {
     this.height = FB_H;
     this.onVsync = () => {};
     this.onFrame = () => {};
+    this.font = null;                    // the MOS's character shapes for teletext (96 x 8 bytes)
     this.reset();
   }
 
@@ -102,7 +103,6 @@ export class BbcVideo {
     this.line = 0;                       // the CRTC line in the frame (from row 0, scan line 0)
     this.display = { x0: FB_W, y0: FB_H, x1: 0, y1: 0 };
     this.lastDisplay = { x: 0, y: 0, w: 0, h: 0 };
-    this.font = null;                    // the MOS's character shapes for teletext (96 x 8 bytes)
     this.ttxBottom = false;              // this row is the bottom half of double height
     this.ttxDblInRow = false;
     this.ttxLine();
