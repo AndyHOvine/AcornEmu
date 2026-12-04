@@ -710,8 +710,8 @@ export function createUi(app, container) {
       start.hidden = false;
       const hint = start.querySelector('.acornemu-start-hint');
       hint.textContent = app.input.joyKeysEnabled
-        ? `Joystick: cursor keys, fire = ${[].concat(app.input.joyKeyConfig.fire || []).map(keyLabel)[0] || 'none'}. F9 gives the cursor keys back.`
-        : 'F9 makes the cursor keys a joystick.';
+        ? `Joystick: cursor keys, fire = ${[].concat(app.input.joyKeyConfig.fire || []).map(keyLabel)[0] || 'none'}. Press F9 to give the cursor keys back.`
+        : 'Press F9 to use the cursor keys as a joystick.';
     },
     hideStart() { start.hidden = true; toast.classList.remove('show'); canvas.focus({ preventScroll: true }); },
     toggleFullscreen,
